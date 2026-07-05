@@ -7,15 +7,8 @@ import {
   routeShard,
   SHARD_PLACEMENT,
 } from './cluster'
-import {
-  OP_LABELS,
-  applyOp,
-  deriveCluster,
-  lastStep,
-  opExtra,
-  stepDuration,
-  stepsFor,
-} from './ops'
+import { OP_LABELS, stepsFor } from './ops'
+import { useOpLifecycle } from './useOpLifecycle'
 import ClusterStage from './components/ClusterStage'
 import IndexOverlay from './components/IndexOverlay'
 import InvertedIndexTable from './components/InvertedIndexTable'
@@ -28,10 +21,26 @@ import { selectorRect } from './components/tokenFlight'
 const DOC_COLORS = ['#00a3e0', '#3d7fd0', '#e0a04a', '#4ec97a', '#e0574a', '#9b7fe0']
 
 export default function App() {
-  const [cluster, setCluster] = useState(initialCluster)
-  const [op, setOp] = useState(null) // { type, step, payload }
-  const [opDone, setOpDone] = useState(false)
-  const [playing, setPlaying] = useState(false)
+  const {
+    op,
+    playing,
+    derived,
+    extra,
+    base,
+    canStartNew,
+    hasBuffered,
+    hasPendingDelete,
+    hasUncommitted,
+    hasMergeable,
+    hasSearchable,
+    start,
+    step,
+    play,
+    pause,
+    toggleDelete,
+    resetTo,
+  } = useOpLifecycle(initialCluster)
+
   const [indexPhase, setIndexPhase] = useState('closed') // overlay choreography phase
   const [zoomShard, setZoomShard] = useState(null) // shard id being inspected, or null
   const [zoomOrigin, setZoomOrigin] = useState('50% 50%') // transform-origin of the dive
@@ -42,15 +51,6 @@ export default function App() {
 
   const docNum = useRef(1)
   const segNum = useRef(1)
-
-  const last = op ? lastStep(op.type) : -1
-
-  // Mark the op complete once it reaches the final step (survives scrubbing).
-  // `playing` is left alone here so the scheduler below can run the last step's
-  // dwell — letting the replica/return flight land — before it stops auto-play.
-  useEffect(() => {
-    if (op && op.step >= lastStep(op.type)) setOpDone(true)
-  }, [op])
 
   // The magnifying glass only lives on the local-search phase. Close any open
   // inspector when the op/step leaves that phase so it can't linger as a stale
@@ -66,7 +66,7 @@ export default function App() {
   // box — so the whole view appears to rush toward that shard (see the .layout
   // motion.div below). DOM is at rest at click time, so the rects are accurate.
   function openZoom(id) {
-    setPlaying(false)
+    pause()
     const role = extra.search?.serving?.[id]?.role
     const card = selectorRect(
       role === 'replica' ? `[data-replica-target="${id}"]` : `[data-shard-target="${id}"]`,
@@ -81,41 +81,6 @@ export default function App() {
   }
   const closeZoom = () => setZoomShard(null)
 
-  const derived = deriveCluster(cluster, op)
-  const extra = opExtra(cluster, op)
-
-  // Auto-play: the single timeline clock. Each step declares its own duration
-  // (stepDuration); when it elapses we advance — or, at the last step, stop,
-  // which gives the final flight its dwell. The effect re-subscribes on
-  // [playing, op], so manual Prev/Next/Pause (which change those) cancel any
-  // pending timer. `extra` is read for content-aware search durations but is
-  // intentionally NOT a dep: it gets a fresh value on every op change.
-  useEffect(() => {
-    if (!playing || !op) return
-    const atLast = op.step >= lastStep(op.type)
-    const id = setTimeout(() => {
-      if (atLast) setPlaying(false)
-      else setOp((prev) => (prev ? { ...prev, step: prev.step + 1 } : prev))
-    }, stepDuration(op, extra))
-    return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, op])
-  const canStartNew = op === null || opDone
-
-  // The committed cluster as it will be once the current (completed) op folds in.
-  // Null while an op is mid-walk, which disables the action buttons.
-  const base = canStartNew ? (op ? applyOp(cluster, op) : cluster) : null
-  const hasBuffered = !!base && base.shards.some((s) => s.buffer.length > 0)
-  const hasPendingDelete =
-    !!base && Object.values(base.docs).some((d) => d.deleted && !d.purged)
-  const hasUncommitted =
-    !!base && base.shards.some((s) => s.segments.some((seg) => !seg.committed))
-  const hasMergeable =
-    !!base &&
-    base.shards.some((s) => s.segments.filter((seg) => seg.searchable).length >= 2)
-  const hasSearchable =
-    !!base && base.shards.some((s) => s.segments.some((seg) => seg.searchable))
-
   const hasText = title.trim() || body.trim()
   const canIndex = hasText && canStartNew && !playing
 
@@ -127,13 +92,6 @@ export default function App() {
   const canFlush = hasUncommitted && !playing
   const canMerge = hasMergeable && !playing
   const canSearch = hasSearchable && query.trim() && !playing
-
-  function start(type, payload) {
-    setCluster(base)
-    setOp({ type, step: 0, payload })
-    setOpDone(false)
-    setPlaying(true)
-  }
 
   function startIndex() {
     if (!canIndex) return
@@ -181,40 +139,6 @@ export default function App() {
     start('search', { query: query.trim() })
   }
 
-  function step(delta) {
-    setPlaying(false)
-    setOp((prev) => {
-      if (!prev) return prev
-      const next = Math.max(0, Math.min(lastStep(prev.type), prev.step + delta))
-      return { ...prev, step: next }
-    })
-  }
-
-  function toggleDelete(id) {
-    const flip = (c) => {
-      const d = c.docs[id]
-      if (!d) return c
-      // Delete records a tombstone; the doc stays searchable until the next
-      // refresh applies it (sets `purged`). Undo fully restores the doc.
-      const next = d.deleted
-        ? { ...d, deleted: false, purged: false }
-        : { ...d, deleted: true }
-      return { ...c, docs: { ...c.docs, [id]: next } }
-    }
-    // A finished op is still "active" and re-derived every render. For a completed
-    // REFRESH that means a fresh tombstone would be applied (purged) immediately on
-    // re-derivation instead of waiting for the next refresh; a completed MERGE could
-    // likewise reclaim an applied delete. So, like start(), fold the finished op
-    // into the committed cluster first, then tombstone against that.
-    if (op && opDone && op.type !== 'search') {
-      setCluster(flip(applyOp(cluster, op)))
-      setOp(null)
-      setOpDone(false)
-    } else {
-      setCluster((prev) => flip(prev))
-    }
-  }
-
   // Seed a ready-to-search cluster directly: build the sample docs, route each by
   // id, and place them into searchable+committed segments (≤2 docs each) grouped by
   // shard. This gives a zoomed shard several docs across multiple segments so the
@@ -251,10 +175,7 @@ export default function App() {
           committed: true,
         })
     }
-    setCluster(c)
-    setOp(null)
-    setOpDone(false)
-    setPlaying(false)
+    resetTo(c)
     setIndexPhase('closed')
     setZoomShard(null)
     docNum.current = SAMPLE_DOCS.length + 1
@@ -262,10 +183,7 @@ export default function App() {
   }
 
   function reset() {
-    setCluster(initialCluster())
-    setOp(null)
-    setOpDone(false)
-    setPlaying(false)
+    resetTo(initialCluster())
     setIndexPhase('closed')
     docNum.current = 1
     segNum.current = 1
@@ -425,8 +343,8 @@ export default function App() {
         playing={playing}
         onPrev={() => step(-1)}
         onNext={() => step(1)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPlay={play}
+        onPause={pause}
       />
 
       {/* ---------------- Overlay: indexing experience ---------------- */}
