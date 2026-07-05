@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 import FlyingTokens, { rectCenter, selectorRect } from './tokenFlight'
-import { LOCAL_SEARCH_STEPS, computeShardSearch, segmentAnatomy } from '../operations'
+import { LOCAL_SEARCH_STEPS, computeShardSearch } from '../ops/search'
+import { segmentAnatomy } from '../invertedIndex'
 import {
   flightMs,
   INSPECTOR_DWELL_MS,

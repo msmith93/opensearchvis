@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { shardInvertedIndex } from '../operations'
+import { shardInvertedIndex } from '../invertedIndex'
 
 // Per-shard inverted indexes (term → doc ids) over each shard's SEARCHABLE
 // segments. Each shard has its own index; a search unions them at query time.

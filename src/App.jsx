@@ -15,7 +15,7 @@ import {
   opExtra,
   stepDuration,
   stepsFor,
-} from './operations'
+} from './ops'
 import ClusterStage from './components/ClusterStage'
 import IndexOverlay from './components/IndexOverlay'
 import InvertedIndexTable from './components/InvertedIndexTable'

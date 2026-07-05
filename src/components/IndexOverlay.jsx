@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { analyzeDoc } from '../analyzer'
-import { lastStep } from '../operations'
+import { lastStep } from '../ops'
 import { INDEX_SCAN_MS, INDEX_ANALYSIS_LEAD_MS } from '../timing'
 import FlyingTokens, { selectorRect } from './tokenFlight'
 
