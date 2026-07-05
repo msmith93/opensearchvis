@@ -1,6 +1,6 @@
 import { analyze } from './analyzer'
 import { cloneCluster } from './cluster'
-import { flightMs } from './components/tokenFlight'
+import { flightMs, FLIGHT_PAD_MS, INDEX_ANALYSIS_LEAD_MS } from './timing'
 
 // Every user action becomes an `op = { type, step, payload }`. Each type defines
 // an ordered list of steps the stepper walks. The visible state is derived
@@ -198,10 +198,6 @@ export const LOCAL_SEARCH_STEPS = [
 export const stepsFor = (type) => OP_STEPS[type] || []
 export const lastStep = (type) => stepsFor(type).length - 1
 
-// Padding added on top of a content-driven flight so the chips visibly land
-// before the step advances.
-const FLIGHT_PAD = 400
-
 // How long auto-play should dwell on the current step. Static steps use their
 // declared `ms`; flight-bound steps reserve enough time for the batch of token
 // chips the overlays will launch (largest concurrent flight), reusing flightMs
@@ -213,13 +209,13 @@ export function stepDuration(op, extra = {}) {
   if (op.type === 'index') {
     const { tokens } = op.payload.doc
     const n = tokens.title.length + tokens.body.length
-    if (op.step === 2) return 1800 + flightMs(n) // scan + tokens-in-box + emit flight
-    if (op.step === lastStep('index')) return flightMs(n) + FLIGHT_PAD // replica flight
+    if (op.step === 2) return INDEX_ANALYSIS_LEAD_MS + flightMs(n) // scan + tokens-in-box + emit flight
+    if (op.step === lastStep('index')) return flightMs(n) + FLIGHT_PAD_MS // replica flight
   }
 
   if (op.type === 'search' && extra.search) {
     const n = searchFlightSize(extra.search, op.step)
-    if (n != null) return flightMs(n) + FLIGHT_PAD
+    if (n != null) return flightMs(n) + FLIGHT_PAD_MS
   }
 
   return base

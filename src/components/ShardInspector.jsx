@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
-import FlyingTokens, { rectCenter, selectorRect, flightMs } from './tokenFlight'
+import FlyingTokens, { rectCenter, selectorRect } from './tokenFlight'
 import { LOCAL_SEARCH_STEPS, computeShardSearch, segmentAnatomy } from '../operations'
+import {
+  flightMs,
+  INSPECTOR_DWELL_MS,
+  INSPECTOR_FLIGHT_PAD_MS,
+  QUERY_SCAN_MS,
+} from '../timing'
 import Stepper from './Stepper'
 
-const DWELL_MS = 2400 // per-step auto-play dwell (room for flights + layout moves)
 const TOPK = 3 // small demo priority-queue size (real Lucene default is 10)
-const FLIGHT_PAD = 250
 
 // Step indices into LOCAL_SEARCH_STEPS: analyze(0) lookup(1) postings(2)
 // score(3) topk(4) return(5).
@@ -100,7 +104,7 @@ function InspectorBody({ shard, search, docs, query, onClose }) {
       setPlaying(false)
       return
     }
-    const id = setTimeout(() => setStep((s) => Math.min(last, s + 1)), DWELL_MS)
+    const id = setTimeout(() => setStep((s) => Math.min(last, s + 1)), INSPECTOR_DWELL_MS)
     return () => clearTimeout(id)
   }, [playing, step, last])
 
@@ -121,7 +125,7 @@ function InspectorBody({ shard, search, docs, query, onClose }) {
       const t = setTimeout(() => {
         setArrived(true)
         setFlights([])
-      }, flightMs(n) + FLIGHT_PAD)
+      }, flightMs(n) + INSPECTOR_FLIGHT_PAD_MS)
       return () => clearTimeout(t)
     }
     setArrived(true)
@@ -485,7 +489,7 @@ function QueryBox({ query, terms, step }) {
     const t = setTimeout(() => {
       setScanning(false)
       setShowTokens(true)
-    }, 1000)
+    }, QUERY_SCAN_MS)
     return () => clearTimeout(t)
   }, [step, query])
 

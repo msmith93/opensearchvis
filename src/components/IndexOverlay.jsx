@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { analyzeDoc } from '../analyzer'
 import { lastStep } from '../operations'
+import { INDEX_SCAN_MS, INDEX_ANALYSIS_LEAD_MS } from '../timing'
 import FlyingTokens, { selectorRect } from './tokenFlight'
 
 // The indexing experience as a presentation layer DRIVEN BY the live op step, so
@@ -110,11 +111,11 @@ export default function IndexOverlay({
       const t1 = setTimeout(() => {
         setScanning(false)
         setShowTokens(true) // tokens appear inside the box (the analyzer's output)
-      }, 800)
+      }, INDEX_SCAN_MS)
       const t2 = setTimeout(() => {
         setShowTokens(false) // ...then they leave the box...
         beginEmit() // ...and fly into the primary shard
-      }, 1800)
+      }, INDEX_ANALYSIS_LEAD_MS)
       return () => {
         clearTimeout(t1)
         clearTimeout(t2)

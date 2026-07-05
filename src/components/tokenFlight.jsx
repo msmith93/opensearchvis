@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { flightMs, FLIGHT_STAGGER_MS, FLIGHT_TOKEN_TRAVEL_S } from '../timing'
 
 // Centre point of a rect-like object ({left, top, width, height}) in viewport
 // coordinates. Returns null for a missing rect so callers can bail safely.
@@ -14,11 +15,6 @@ export function selectorRect(selector) {
   const el = document.querySelector(selector)
   return el ? el.getBoundingClientRect() : null
 }
-
-// How long a batch of n token chips takes to fly, in ms: a fixed lead-in/out
-// plus a per-token stagger. Shared so the step scheduler can reserve enough time
-// for whatever a flight will actually need (see stepDuration in operations.js).
-export const flightMs = (n) => 750 + 90 * n
 
 // A fixed, click-through layer that flies a batch of token chips from a source
 // point to a target point with a small stagger, then calls onComplete. Shared by
@@ -58,8 +54,8 @@ export default function FlyingTokens({ tokens, from, to, onComplete, spread = 18
                 scale: [0.7, 1, 1, 0.6],
               }}
               transition={{
-                duration: 0.85,
-                delay: i * 0.09,
+                duration: FLIGHT_TOKEN_TRAVEL_S,
+                delay: i * (FLIGHT_STAGGER_MS / 1000),
                 ease: 'easeInOut',
                 times: [0, 0.15, 0.8, 1],
               }}

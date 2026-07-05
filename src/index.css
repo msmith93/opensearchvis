@@ -679,6 +679,8 @@ table.ii td.term {
     rgba(0, 163, 224, 0) 100%
   );
   box-shadow: 0 0 18px 4px rgba(0, 163, 224, 0.35);
+  /* JS unmounts the scan-line before this sweep finishes — at INDEX_SCAN_MS /
+     QUERY_SCAN_MS (src/timing.js); change these together. */
   animation: scan-sweep 1.3s ease-in-out 1;
 }
 @keyframes scan-sweep {
