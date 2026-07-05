@@ -221,7 +221,7 @@ export default function App() {
   // close-up's scoring + priority-queue steps have something to show.
   function loadSampleDocs() {
     const c = initialCluster()
-    const byShard = { 0: [], 1: [], 2: [] }
+    const byShard = Object.fromEntries(SHARD_PLACEMENT.map((p) => [p.id, []]))
     // Tombstone one doc so the close-up's deletes (live-docs) bitset isn't trivial.
     // It stays a tombstone (not purged), so per the SPEC guardrail it is still
     // searchable until a refresh applies the delete.

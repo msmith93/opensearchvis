@@ -9,9 +9,8 @@ import {
   INSPECTOR_FLIGHT_PAD_MS,
   QUERY_SCAN_MS,
 } from '../timing'
+import { LOCAL_TOPK } from '../constants'
 import Stepper from './Stepper'
-
-const TOPK = 3 // small demo priority-queue size (real Lucene default is 10)
 
 // Step indices into LOCAL_SEARCH_STEPS: analyze(0) lookup(1) postings(2)
 // score(3) topk(4) return(5).
@@ -81,7 +80,7 @@ function InspectorBody({ shard, search, docs, query, onClose }) {
   const sv = search.serving[shard.id]
   const terms = search.terms
   const local = useMemo(
-    () => computeShardSearch(shard, terms, docs, TOPK),
+    () => computeShardSearch(shard, terms, docs, LOCAL_TOPK),
     [shard, terms, docs],
   )
   const anatomy = useMemo(

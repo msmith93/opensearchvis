@@ -224,6 +224,7 @@ textarea:focus {
 }
 .nodes-row {
   display: grid;
+  /* 3 = NODES.length (src/cluster.js) — update together */
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }

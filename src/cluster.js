@@ -41,6 +41,15 @@ export function routeShard(docId) {
   return h % NUM_SHARDS
 }
 
+// Which copy of a shard serves the query phase. Deterministic stand-in for
+// OpenSearch's adaptive replica selection (see SPEC "Flagged simplifications"):
+// alternate by shard id so the demo shows both copy types serving.
+export function selectServingCopy(shard) {
+  return shard.id % 2 === 1
+    ? { node: shard.replicaNode, role: 'replica' }
+    : { node: shard.primaryNode, role: 'primary' }
+}
+
 export function initialCluster() {
   return {
     shards: SHARD_PLACEMENT.map((p) => ({

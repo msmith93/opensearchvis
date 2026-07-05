@@ -1,5 +1,6 @@
 import { analyze } from './analyzer'
-import { cloneCluster } from './cluster'
+import { cloneCluster, selectServingCopy } from './cluster'
+import { MAX_GATHER_IDS, MAX_FETCH_WINNERS, LOCAL_TOPK } from './constants'
 import { flightMs, FLIGHT_PAD_MS, INDEX_ANALYSIS_LEAD_MS } from './timing'
 
 // Every user action becomes an `op = { type, step, payload }`. Each type defines
@@ -227,14 +228,17 @@ export function stepDuration(op, extra = {}) {
 function searchFlightSize(search, step) {
   if (step === 0 || step === 1) return search.terms.length // query / fan-out flights
   if (step === 3) {
-    // one flight per shard with hits, up to 6 id chips each
-    const sizes = Object.values(search.perShard).map((hits) => Math.min(hits.length, 6))
+    // one flight per shard with hits, up to MAX_GATHER_IDS id chips each
+    const sizes = Object.values(search.perShard).map((hits) =>
+      Math.min(hits.length, MAX_GATHER_IDS),
+    )
     return Math.max(0, ...sizes)
   }
   if (step === 4) {
-    // top-5 winners grouped by shard, one flight per shard
+    // top winners grouped by shard, one flight per shard
     const byShard = {}
-    for (const w of search.merged.slice(0, 5)) byShard[w.shard] = (byShard[w.shard] || 0) + 1
+    for (const w of search.merged.slice(0, MAX_FETCH_WINNERS))
+      byShard[w.shard] = (byShard[w.shard] || 0) + 1
     return Math.max(0, ...Object.values(byShard))
   }
   return null
@@ -381,12 +385,7 @@ function computeSearch(cluster, op) {
   const perShard = {} // shardId -> [{ docId, score }]
 
   for (const shard of cluster.shards) {
-    // Deterministic primary/replica selection (real OpenSearch uses adaptive
-    // replica selection). Alternate so the demo shows both copies serving.
-    const useReplica = shard.id % 2 === 1
-    serving[shard.id] = useReplica
-      ? { node: shard.replicaNode, role: 'replica' }
-      : { node: shard.primaryNode, role: 'primary' }
+    serving[shard.id] = selectServingCopy(shard)
 
     const docIds = new Set()
     for (const seg of shard.segments)
@@ -476,7 +475,7 @@ export function segmentAnatomy(seg, docs) {
 // The shard-local query phase, as data for the inspector's stepped close-up. Pure
 // like computeSearch, and uses the SAME term-frequency scoring so the numbers here
 // match the cluster-level results panel.
-export function computeShardSearch(shard, terms, docs, k = 3) {
+export function computeShardSearch(shard, terms, docs, k = LOCAL_TOPK) {
   const termSet = new Set(terms)
   const segments = shard.segments
     .filter((seg) => seg.searchable)

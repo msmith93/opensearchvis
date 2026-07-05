@@ -1,3 +1,5 @@
+import { SHARD_PLACEMENT } from '../cluster'
+
 // Right-panel view during a search. Reveals the two-phase query-then-fetch flow
 // step by step: per-shard local hits, then the coordinator's merged ranking,
 // then fetched bodies, then "returned to client".
@@ -22,7 +24,7 @@ export default function SearchResultsPanel({ search, step, docs }) {
       </div>
 
       <div className="search-shards">
-        {[0, 1, 2].map((sid) => {
+        {SHARD_PLACEMENT.map(({ id: sid }) => {
           const sv = serving[sid]
           const hits = perShard[sid] || []
           return (

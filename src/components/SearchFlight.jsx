@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MAX_GATHER_IDS, MAX_FETCH_WINNERS } from '../constants'
 import FlyingTokens, { selectorRect } from './tokenFlight'
 
 const truncate = (s, n = 24) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s || '—')
@@ -56,7 +57,7 @@ export default function SearchFlight({ op, search, docs }) {
         if (!hits.length) continue
         const from = servingRect(id)
         if (!from || !coord) continue
-        const tokens = hits.slice(0, 6).map((h) => ({
+        const tokens = hits.slice(0, MAX_GATHER_IDS).map((h) => ({
           id: `g-${id}-${h.docId}`,
           term: h.docId,
           color: docs[h.docId]?.color,
@@ -65,7 +66,7 @@ export default function SearchFlight({ op, search, docs }) {
       }
     } else if (step === 4) {
       const byShard = {}
-      for (const w of search.merged.slice(0, 5)) (byShard[w.shard] ||= []).push(w)
+      for (const w of search.merged.slice(0, MAX_FETCH_WINNERS)) (byShard[w.shard] ||= []).push(w)
       for (const [id, ws] of Object.entries(byShard)) {
         const from = servingRect(id)
         if (!from || !coord) continue
