@@ -16,7 +16,15 @@ import SearchFlight from './components/SearchFlight'
 import SearchResultsPanel from './components/SearchResultsPanel'
 import ShardInspector from './components/ShardInspector'
 import Stepper from './components/Stepper'
+import CookieBanner from './components/CookieBanner'
 import { selectorRect } from './components/tokenFlight'
+import {
+  GA_MEASUREMENT_ID,
+  detectGDPRRegion,
+  hasConsented,
+  setConsent,
+  initializeGA4,
+} from './analytics'
 
 const DOC_COLORS = ['#00a3e0', '#3d7fd0', '#e0a04a', '#4ec97a', '#e0574a', '#9b7fe0']
 
@@ -49,6 +57,9 @@ export default function App() {
   const [body, setBody] = useState(PRESETS[0].body)
   const [query, setQuery] = useState(EXAMPLE_QUERIES[0])
 
+  // Analytics (GA4) — banner is only shown to users in GDPR regions
+  const [showCookieBanner, setShowCookieBanner] = useState(false)
+
   const docNum = useRef(1)
   const segNum = useRef(1)
 
@@ -59,6 +70,59 @@ export default function App() {
   useEffect(() => {
     if (!inLocalPhase) setZoomShard(null)
   }, [inLocalPhase])
+
+  // Initialize analytics with GDPR compliance. In GDPR regions we wait for
+  // consent (cookie banner); elsewhere we load GA4 immediately. Analytics is
+  // skipped entirely in development.
+  useEffect(() => {
+    const initAnalytics = async () => {
+      const measurementId = GA_MEASUREMENT_ID
+
+      // Don't initialize in development or if no measurement ID is set
+      if (!measurementId || import.meta.env.DEV) {
+        return
+      }
+
+      const consent = hasConsented()
+
+      if (consent === 'accepted') {
+        // User already accepted - load analytics immediately
+        initializeGA4(measurementId)
+        return
+      }
+
+      if (consent === 'declined') {
+        // User already declined - don't show banner or load analytics
+        return
+      }
+
+      // No consent preference yet - detect GDPR region
+      const isGDPR = await detectGDPRRegion()
+
+      if (isGDPR) {
+        // User is in GDPR region - show banner
+        setShowCookieBanner(true)
+      } else {
+        // User is not in GDPR region - load analytics immediately
+        initializeGA4(measurementId)
+      }
+    }
+
+    initAnalytics()
+  }, [])
+
+  function handleAcceptCookies() {
+    setConsent(true)
+    setShowCookieBanner(false)
+    if (GA_MEASUREMENT_ID && !import.meta.env.DEV) {
+      initializeGA4(GA_MEASUREMENT_ID)
+    }
+  }
+
+  function handleDeclineCookies() {
+    setConsent(false)
+    setShowCookieBanner(false)
+  }
 
   // Opening the inspector freezes the timeline so auto-play can't advance off the
   // local phase while the user is inspecting a shard. We also compute the dive's
@@ -375,6 +439,14 @@ export default function App() {
         query={op?.type === 'search' ? op.payload.query : ''}
         onClose={closeZoom}
       />
+
+      {/* ---------------- Cookie consent (GDPR regions only) ---------------- */}
+      {showCookieBanner && (
+        <CookieBanner
+          onAccept={handleAcceptCookies}
+          onDecline={handleDeclineCookies}
+        />
+      )}
     </div>
   )
 }
