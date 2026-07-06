@@ -6,9 +6,8 @@
  * gtag script is injected at runtime rather than hardcoded into index.html.
  */
 
-// GA4 Measurement ID for this property (e.g. G-XXXXXXXXXX).
-// Replace the placeholder below with the real Measurement ID before deploying.
-export const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX'
+// GA4 Measurement ID for this property.
+export const GA_MEASUREMENT_ID = 'G-MHV7W15WF5'
 
 // GDPR-enforced countries: EU member states, UK, EEA countries
 const GDPR_COUNTRIES = [
