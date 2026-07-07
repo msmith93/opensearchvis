@@ -17,6 +17,8 @@ import SearchResultsPanel from './components/SearchResultsPanel'
 import ShardInspector from './components/ShardInspector'
 import Stepper from './components/Stepper'
 import CookieBanner from './components/CookieBanner'
+import Walkthrough from './components/Walkthrough'
+import { useWalkthrough } from './useWalkthrough'
 import { selectorRect } from './components/tokenFlight'
 import {
   GA_MEASUREMENT_ID,
@@ -31,6 +33,7 @@ const DOC_COLORS = ['#00a3e0', '#3d7fd0', '#e0a04a', '#4ec97a', '#e0574a', '#9b7
 export default function App() {
   const {
     op,
+    opDone,
     playing,
     derived,
     extra,
@@ -62,6 +65,22 @@ export default function App() {
 
   const docNum = useRef(1)
   const segNum = useRef(1)
+
+  // First-run guided tour. It only observes this snapshot to decide which step
+  // to show and when the user's real action advanced it; `pause` is the one
+  // control it drives (freezing the search at the local phase so the transient
+  // 🔍 button stays mounted).
+  const tour = useWalkthrough(
+    {
+      indexPhase,
+      opType: op?.type ?? null,
+      opStep: op ? op.step : -1,
+      playing,
+      opDone,
+      zoomShard,
+    },
+    { pause },
+  )
 
   // The magnifying glass only lives on the local-search phase. Close any open
   // inspector when the op/step leaves that phase so it can't linger as a stale
@@ -208,6 +227,7 @@ export default function App() {
   // shard. This gives a zoomed shard several docs across multiple segments so the
   // close-up's scoring + priority-queue steps have something to show.
   function loadSampleDocs() {
+    tour.abort() // leaving the scripted path — end the tour gracefully
     const c = initialCluster()
     const byShard = Object.fromEntries(SHARD_PLACEMENT.map((p) => [p.id, []]))
     // Tombstone one doc so the close-up's deletes (live-docs) bitset isn't trivial.
@@ -247,6 +267,7 @@ export default function App() {
   }
 
   function reset() {
+    tour.abort() // leaving the scripted path — end the tour gracefully
     resetTo(initialCluster())
     setIndexPhase('closed')
     docNum.current = 1
@@ -282,7 +303,12 @@ export default function App() {
         <div className="col">
           <p className="section-title">Lifecycle</p>
           <div className="btn-grid">
-            <button className="btn" onClick={startRefresh} disabled={!canRefresh}>
+            <button
+              className="btn"
+              data-tour="refresh"
+              onClick={startRefresh}
+              disabled={!canRefresh}
+            >
               Refresh
             </button>
             <button className="btn" onClick={startFlush} disabled={!canFlush}>
@@ -299,6 +325,7 @@ export default function App() {
           {(indexPhase === 'closed' || indexPhase === 'done') && (
             <button
               className="btn primary block"
+              data-tour="index-doc"
               style={{ marginTop: 14 }}
               onClick={() => setIndexPhase('editing')}
             >
@@ -313,24 +340,26 @@ export default function App() {
           <p className="section-title" style={{ marginTop: 20 }}>
             Search
           </p>
-          <div className="search-row">
-            <input
-              type="text"
-              data-search-source
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="search terms…"
-            />
-            <button className="btn primary" onClick={startSearch} disabled={!canSearch}>
-              Search
-            </button>
-          </div>
-          <div className="presets">
-            {EXAMPLE_QUERIES.map((q) => (
-              <button key={q} className="preset-chip" onClick={() => setQuery(q)}>
-                {q}
+          <div data-tour="search-area">
+            <div className="search-row">
+              <input
+                type="text"
+                data-search-source
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="search terms…"
+              />
+              <button className="btn primary" onClick={startSearch} disabled={!canSearch}>
+                Search
               </button>
-            ))}
+            </div>
+            <div className="presets">
+              {EXAMPLE_QUERIES.map((q) => (
+                <button key={q} className="preset-chip" onClick={() => setQuery(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
           </div>
 
           <p className="hint">
@@ -447,6 +476,9 @@ export default function App() {
           onDecline={handleDeclineCookies}
         />
       )}
+
+      {/* ---------------- Overlay: first-run guided tour ---------------- */}
+      <Walkthrough tour={tour} allowEscape={zoomShard == null} />
     </div>
   )
 }

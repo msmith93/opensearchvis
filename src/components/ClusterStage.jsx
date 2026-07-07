@@ -138,6 +138,7 @@ function ShardCard({
         {scanning && (
           <button
             className="magnify-btn"
+            data-tour="magnify"
             title="Zoom into this shard's local search"
             onClick={() => onZoom?.(shard.id)}
           >
