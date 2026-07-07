@@ -63,7 +63,7 @@ export const TOUR_STEPS = [
     // presses ▶ Play instead of clicking the magnifier.
     waitFor: (s) => s.opType === 'search' && s.opStep === 2,
     onShow: (s, actions) => actions.pause(),
-    body: 'The search is paused mid-flight: each serving shard is running its own local search right now. Click one of the 🔍 buttons to open a granular, step-by-step view inside that shard.',
+    body: 'The search is paused mid-flight: each serving shard is running its own local search right now. Click the highlighted 🔍 — that shard holds your document — for a granular, step-by-step view inside it.',
     advanceOn: (s) => s.zoomShard != null || (s.opDone && !s.playing),
   },
   {
