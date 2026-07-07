@@ -138,6 +138,13 @@ function ShardCard({
         {scanning && (
           <button
             className="magnify-btn"
+            data-tour={
+              // The tour spotlights the first [data-tour="magnify"] in the DOM,
+              // so only tag copies whose shard has something searchable — the
+              // guided click should land on the shard that holds the user's
+              // document, not an empty one.
+              shard.segments.some((seg) => seg.searchable) ? 'magnify' : undefined
+            }
             title="Zoom into this shard's local search"
             onClick={() => onZoom?.(shard.id)}
           >

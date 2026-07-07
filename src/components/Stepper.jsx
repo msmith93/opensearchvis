@@ -9,13 +9,14 @@ export default function Stepper({
   onNext,
   onPlay,
   onPause,
+  dataTour,
 }) {
   const active = steps.length > 0
   const atStart = !active || step <= 0
   const atEnd = !active || step >= steps.length - 1
 
   return (
-    <div className="stepper">
+    <div className="stepper" data-tour={dataTour}>
       <div className="op-label">{active ? opLabel : 'idle'}</div>
 
       <div className="controls">
