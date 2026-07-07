@@ -46,6 +46,17 @@ function useTargetRect(selector, enabled) {
 function tipPos(rect, placement) {
   const vw = window.innerWidth
   const vh = window.innerHeight
+  if (placement === 'top') {
+    // Anchored by `bottom` so the tooltip's own height doesn't matter, centered
+    // on the target (used for the full-width footer stepper).
+    return {
+      left: Math.max(
+        12,
+        Math.min(rect.left + rect.width / 2 - TIP_W / 2, vw - TIP_W - 12),
+      ),
+      bottom: vh - rect.top + PAD + TIP_GAP,
+    }
+  }
   let left
   let top
   if (placement === 'bottom') {
@@ -174,7 +185,7 @@ export default function Walkthrough({ tour, allowEscape = true }) {
       <motion.div
         key={step.id}
         className="tour-tip"
-        style={{ left: tip.left, top: tip.top }}
+        style={tip}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
@@ -185,9 +196,16 @@ export default function Walkthrough({ tour, allowEscape = true }) {
           <span className="tour-step-count">
             {stepIndex + 1} of {stepCount}
           </span>
-          <button className="tour-skip" onClick={skip}>
-            Skip tour
-          </button>
+          <span className="tour-tip-actions">
+            {step.cta && (
+              <button className="btn primary tour-cta" onClick={next}>
+                {step.cta}
+              </button>
+            )}
+            <button className="tour-skip" onClick={skip}>
+              Skip tour
+            </button>
+          </span>
         </div>
       </motion.div>
     </div>

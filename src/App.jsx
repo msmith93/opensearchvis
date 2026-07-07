@@ -430,6 +430,7 @@ export default function App() {
 
       {/* ---------------- Bottom: stepper ---------------- */}
       <Stepper
+        dataTour="stepper"
         steps={op ? stepsFor(op.type) : []}
         step={op ? op.step : -1}
         opLabel={op ? OP_LABELS[op.type] : ''}

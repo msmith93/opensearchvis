@@ -67,14 +67,25 @@ export const TOUR_STEPS = [
     advanceOn: (s) => s.zoomShard != null || (s.opDone && !s.playing),
   },
   {
+    id: 'stepper',
+    target: '[data-tour="stepper"]',
+    placement: 'top',
+    title: 'Scrub the timeline',
+    body: 'Every operation is a step-by-step timeline. Use ‹ Prev and Next › in the footer to move through the paused search at your own pace, or press ▶ Play to let it run — try it now if you like.',
+    // Hidden while the shard inspector is open so it never covers the close-up.
+    // Purely manual: the stepper stays usable inside the spotlight hole, and
+    // "Got it" moves on whenever the user is ready.
+    waitFor: (s) => s.zoomShard == null,
+    cta: 'Got it',
+  },
+  {
     id: 'finish',
     target: null,
     title: 'That’s the loop!',
     body: [
-      'You indexed a document, made it searchable with a refresh, and ran a scatter-gather search. The search is still paused — press ▶ Play in the bottom stepper to watch it finish.',
+      'You indexed a document, made it searchable with a refresh, and ran a scatter-gather search — and you can replay any operation from the footer.',
       'Remember: the 🔍 appears whenever a shard is serving a search — click it any time for the granular view. Try Flush, Merge, and deleting documents next.',
     ],
-    // Hidden while the shard inspector is open so it never covers the close-up.
     waitFor: (s) => s.zoomShard == null,
     cta: 'Done',
   },

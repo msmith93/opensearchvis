@@ -1455,3 +1455,12 @@ table.ii td.term {
   align-items: center;
   margin-top: 16px;
 }
+.tour-tip-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tour-cta {
+  padding: 4px 12px;
+  font-size: 12px;
+}
