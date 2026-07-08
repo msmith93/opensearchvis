@@ -1464,3 +1464,60 @@ table.ii td.term {
   padding: 4px 12px;
   font-size: 12px;
 }
+
+/* ================= COORDINATOR INSPECTOR ================= */
+/* Blue-accented sibling of the shard inspector (which is green). */
+.shard-inspector.coord {
+  border-color: var(--accent);
+}
+.shard-inspector.coord .si-explain {
+  border-left-color: var(--accent);
+}
+/* Coordinator magnify: the base .magnify-btn is absolutely positioned for
+   .shard-head; in the node header it flows as a flex child instead. */
+.magnify-btn.coord {
+  position: static;
+  margin-left: auto;
+  border-color: var(--accent);
+  background: rgba(0, 163, 224, 0.12);
+}
+.magnify-btn.coord:hover {
+  background: rgba(0, 163, 224, 0.28);
+}
+
+/* step 0: one incoming column per shard */
+.ci-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ci-col {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.ci-col-head {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  margin-bottom: 2px;
+}
+.ci-from {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ci-doc-title {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--text);
+  padding-left: 26px;
+}
+.ci-source-note {
+  color: var(--muted);
+  font-size: 10.5px;
+}

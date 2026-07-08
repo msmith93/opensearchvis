@@ -209,3 +209,55 @@ export function computeShardSearch(shard, terms, docs, k = LOCAL_TOPK) {
   const topk = scored.slice(0, k).map(({ docId, score }) => ({ docId, score }))
   return { segments, candidates, scored, topk, k }
 }
+
+// The coordinator's gather+fetch, as data for the coordinator inspector's
+// stepped close-up. Shaped like the op steps above; independent of the global
+// op, which stays frozen on the search `gather`/`fetch` step while open.
+export const GATHER_STEPS = [
+  {
+    key: 'receive',
+    title: '1 · Receive each shard’s hits',
+    blurb:
+      'Every contacted shard answered the query phase with only its local top hits — doc ids + scores. No full documents have crossed the wire yet.',
+  },
+  {
+    key: 'merge',
+    title: '2 · Merge + rank globally',
+    blurb:
+      'The coordinator unions all the lists into one and sorts by score. A doc’s local rank on its shard means nothing until it is compared against every other shard’s hits.',
+  },
+  {
+    key: 'topk',
+    title: '3 · Keep the top-k',
+    blurb:
+      'Only the k best survive the cut; everything below it is evicted. Evicted hits’ _source is never fetched — that is the whole point of query-then-fetch.',
+  },
+  {
+    key: 'fetch',
+    title: '4 · Fetch phase',
+    blurb:
+      'For each winner, the coordinator asks the shard that owns it for the full stored _source. Documents flow across the wire only for winners.',
+  },
+  {
+    key: 'ready',
+    title: '5 · Ready to return',
+    blurb:
+      'The merged, ranked, hydrated results go back to the client as a single response — as if one big index had answered.',
+  },
+]
+
+// Pure derivation of the coordinator's gather/fetch view over an existing
+// computeSearch result. Winners = the global top-k (k = MAX_FETCH_WINNERS,
+// matching exactly what the fetch flights request on the main stage).
+export function computeGather(search, k = MAX_FETCH_WINNERS) {
+  const shards = Object.entries(search.perShard).map(([sid, hits]) => ({
+    sid: Number(sid),
+    sv: search.serving[sid],
+    hits,
+  }))
+  const winners = search.merged.slice(0, k)
+  const evicted = search.merged.slice(k)
+  const byShard = {}
+  for (const w of winners) (byShard[w.shard] ||= []).push(w.docId)
+  return { shards, merged: search.merged, winners, evicted, byShard, k }
+}

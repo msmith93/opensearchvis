@@ -72,10 +72,10 @@ export const TOUR_STEPS = [
     placement: 'top',
     title: 'Scrub the timeline',
     body: 'Every operation is a step-by-step timeline. Use ‹ Prev and Next › in the footer to move through the paused search at your own pace, or press ▶ Play to let it run — try it now if you like.',
-    // Hidden while the shard inspector is open so it never covers the close-up.
+    // Hidden while either inspector is open so it never covers a close-up.
     // Purely manual: the stepper stays usable inside the spotlight hole, and
     // "Got it" moves on whenever the user is ready.
-    waitFor: (s) => s.zoomShard == null,
+    waitFor: (s) => s.zoomShard == null && !s.zoomCoord,
     cta: 'Got it',
   },
   {
@@ -86,7 +86,7 @@ export const TOUR_STEPS = [
       'You indexed a document, made it searchable with a refresh, and ran a scatter-gather search — and you can replay any operation from the footer.',
       'Remember: the 🔍 appears whenever a shard is serving a search — click it any time for the granular view. Try Flush, Merge, and deleting documents next.',
     ],
-    waitFor: (s) => s.zoomShard == null,
+    waitFor: (s) => s.zoomShard == null && !s.zoomCoord,
     cta: 'Done',
   },
 ]

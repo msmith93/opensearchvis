@@ -5,9 +5,12 @@ const copyKey = (shard, role) => `${shard}:${role}`
 
 // The centre stage: a coordinator/request bar on top, then the 3-node cluster.
 // Highlights and badges are driven by the current operation + step.
-export default function ClusterStage({ cluster, extra, op, onZoom }) {
+export default function ClusterStage({ cluster, extra, op, onZoom, onZoomCoord }) {
   const type = op?.type
   const step = op?.step ?? -1
+  // The coordinator's magnify lives on the gather + fetch phases, where hit
+  // lists and _source flights converge on it.
+  const gatherPhase = type === 'search' && (step === 3 || step === 4)
   const inflight = extra.inflight
   const search = extra.search
 
@@ -74,6 +77,15 @@ export default function ClusterStage({ cluster, extra, op, onZoom }) {
               <span className="node-name">{node.name}</span>
               {node.id === COORDINATOR && (
                 <span className="badge-coord">coordinator</span>
+              )}
+              {node.id === COORDINATOR && gatherPhase && (
+                <button
+                  className="magnify-btn coord"
+                  title="Zoom into the coordinator's gather + fetch"
+                  onClick={() => onZoomCoord?.()}
+                >
+                  🔍
+                </button>
               )}
             </div>
 
